@@ -17,6 +17,12 @@
 .autogen h2{font-size:14px;margin-bottom:4px}
 .autogen select,.autogen button{font-size:13px}
 @media(max-height:850px) and (min-width:731px){#cards{max-height:114px}}
+
+.sheet-preview h2{margin:0}.sheet-preview .flex{margin:6px 0}
+#sheet-models{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px;margin:8px 0}
+.sheet-mini{border:1px solid var(--border);border-radius:8px;padding:3px;min-width:0}
+.sheet-mini svg{width:100%;max-width:78px;height:auto;margin:auto}
+.sheet-mini figcaption{margin:0;font-weight:700}
 </style><style id="pageRule">@page{size:A4 landscape;margin:10mm}</style>
 <main><header><div><h1>てんつなぎ工房</h1><p class="muted">点をつないで、見本と練習プリントを作る</p></div><button id="practice" hidden>つくる画面に戻る</button></header>
 <div class="studio">
@@ -24,13 +30,16 @@
 <div id="palette" class="flex" aria-label="線の色"></div>
 <div class="flex"><button id="done" class="primary">線を決定</button><button id="undo">ひとつ戻す</button><button id="erase" aria-pressed="false">線を消す</button><button id="clear">まっさらに</button></div>
 <p class="muted" id="notice" role="status"></p>
-<section id="autoPanel" class="autogen"><h2>難易度で自動作成</h2><div class="flex"><select id="level" aria-label="自動作成の難易度"><option value="axis">たて・よこだけ</option><option value="diagonal">斜めあり（交差なし）</option><option value="crossing">交差あり</option></select><button id="generate">自動作成</button></div></section>
+<section id="autoPanel" class="autogen"><h2>難易度で自動作成</h2><div class="flex"><select id="level" aria-label="自動作成の難易度"><option value="axis">たて・よこだけ</option><option value="diagonal">斜めあり（交差なし）</option><option value="crossing">交差あり</option></select><button id="generate">1ページ自動作成</button></div></section>
 <div id="savearea"><input type="text" id="name" maxlength="32" aria-label="見本の名前" placeholder="見本の名前（例：あ、さんかく）"><div class="flex" style="margin-top:5px"><button id="save" class="primary">見本を保存</button><button id="new">新しく作る</button></div></div>
 <button id="check" class="primary" hidden>見本とくらべる</button></section>
 <section class="workbench" id="workbench"><figure id="sample" hidden><figcaption>見本</figcaption><div class="box wall" id="reference"></div></figure><div class="box wall" id="board"></div></section>
 </div>
 <div class="below" id="below"><section class="box library"><h2>保存した見本</h2><div class="flex"><button id="all">すべて選ぶ</button><button id="none">選択を外す</button><button id="play">選択から練習</button><button id="remove">開いている見本を削除</button></div><div id="cards"></div><div class="flex"><button id="backup">バックアップ</button><button id="import">読み込む</button><input type="file" id="file" accept=".json,application/json" hidden></div><p class="muted">前の5×5ジオボードで保存したカードも読み込めます。</p></section>
-<section class="box"><h2>練習プリント（A4）</h2><div class="printOpts"><label>用紙<select id="ori"><option value="landscape">横</option><option value="portrait">縦</option></select></label><label>見本と練習欄<select id="layout"><option value="stack">上・下</option><option value="wide">左・右</option></select></label><label>1ページ<select id="density"><option value="6">6枠（大きめ）</option><option value="12">12枠（3×4）</option></select></label></div><div class="flex" style="margin-top:8px"><button id="print" class="primary">選んだ見本を印刷</button></div><p id="count" class="muted" aria-live="polite"></p></section></div>
+<section class="box"><h2>練習プリント（A4）</h2><div class="printOpts"><label>用紙<select id="ori"><option value="landscape">横</option><option value="portrait">縦</option></select></label><label>見本と練習欄<select id="layout"><option value="stack">上・下</option><option value="wide">左・右</option></select></label><label>1ページ<select id="density"><option value="6">6枠（大きめ）</option><option value="12">12枠（3×4）</option></select></label></div><div class="flex" style="margin-top:8px"><button id="print" class="primary">選んだ見本を印刷</button></div><p id="count" class="muted" aria-live="polite"></p>
+<div class="autogen" style="margin-top:8px"><h2>定番セット</h2><div class="flex"><select id="preset" aria-label="定番セットを選ぶ"><option value="axis">① たて・よこ（3×3）</option><option value="diagonal">② ななめ入り（4×4）</option><option value="crossing">③ 線が交差（5×5）</option><option value="solid">④ 立体に見える形（6×6）</option></select><button id="preset-load">1ページ開く</button></div></div>
+</section></div>
+<section class="box sheet-preview" id="sheet-result" hidden aria-labelledby="sheet-result-title"><h2 id="sheet-result-title"></h2><div id="sheet-models"></div><div class="flex"><button id="sheet-print" class="primary">このページを印刷</button><button id="sheet-save">まとめて保存</button><button id="sheet-close">とじる</button></div><p class="muted" id="sheet-status" role="status"></p></section>
 </main><div id="papers"></div>
 <script>
 'use strict';
@@ -173,11 +182,11 @@ $('play').onclick=()=>{
 };
 function openExercise(){
  const c=exercise.pool[exercise.i];n=c.n;lines=[];path=[];history=[];erasing=false;ink='black';
- $('practice').hidden=$('sample').hidden=$('check').hidden=false;$('below').hidden=$('savearea').hidden=$('autoPanel').hidden=true;
+ $('sheet-result').hidden=true;$('practice').hidden=$('sample').hidden=$('check').hidden=false;$('below').hidden=$('savearea').hidden=$('autoPanel').hidden=true;
  $('workbench').classList.add('practice');$('reference').replaceChildren(board(n,c.lines,false));draw('「'+c.name+'」の見本を見て、同じようにつないでね。');
 }
 $('practice').onclick=()=>{
- ({n,lines,path,history,erasing,ink}=stash);exercise=stash=null;$('practice').hidden=$('sample').hidden=$('check').hidden=true;$('below').hidden=$('savearea').hidden=$('autoPanel').hidden=false;$('workbench').classList.remove('practice');draw('つくる画面に戻りました。');
+ ({n,lines,path,history,erasing,ink}=stash);exercise=stash=null;$('practice').hidden=$('sample').hidden=$('check').hidden=true;$('below').hidden=$('savearea').hidden=$('autoPanel').hidden=false;$('workbench').classList.remove('practice');$('sheet-result').hidden=!sheet;draw('つくる画面に戻りました。');
 };
 $('check').onclick=()=>{
  if(!exercise)return;if(path.length>=2)finish(true);
@@ -190,9 +199,10 @@ const next=elem('button','','次の見本');next.id='next';next.hidden=true;$('c
 next.onclick=()=>{if(exercise.i+1<exercise.pool.length){exercise.i++;next.hidden=true;openExercise()}};
 $('practice').addEventListener('click',()=>next.hidden=true);
 for(const id of ['ori','layout','density'])$(id).onchange=()=>{persist();list()};
-function buildPrint(){
- const papers=$('papers');papers.replaceChildren();const data=selected();if(!data.length)return;
- const ori=$('ori').value,layout=$('layout').value,per=Number($('density').value);
+let printSource=null;
+function buildPrint(data=selected(),title='てんつなぎ',per=Number($('density').value)){
+ const papers=$('papers');papers.replaceChildren();if(!data.length)return;
+ const ori=$('ori').value,layout=$('layout').value;
  const w=(ori==='landscape'?297:210)-20,h=(ori==='landscape'?210:297)-20;
  const cols=per===12?3:ori==='landscape'?3:2,rows=per/cols;
  const cw=(w-(cols-1)*2)/cols,ch=(h-10-(rows-1)*2)/rows;
@@ -201,7 +211,7 @@ function buildPrint(){
  const total=Math.ceil(data.length/per);
  for(let page=0;page<total;page++){
   const paper=elem('section','paper'),head=elem('div','paperhead'),cells=elem('div','cells');
-  head.append(elem('span','','てんつなぎ'),elem('span','',(page+1)+' / '+total));paper.append(head,cells);
+  head.append(elem('span','',title),elem('span','',(page+1)+' / '+total));paper.append(head,cells);
   cells.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';cells.style.gridTemplateRows='repeat('+rows+','+ch+'mm)';
   for(let j=0;j<per;j++){
    const cell=elem('div','sheetcard '+layout),card=data[page*per+j];cell.style.setProperty('--fig',fig+'mm');
@@ -213,8 +223,9 @@ function buildPrint(){
   }papers.append(paper)
  }
 }
-$('print').onclick=()=>{if(selected().length){buildPrint();window.print()}};
-window.addEventListener('beforeprint',buildPrint);
+$('print').onclick=()=>{if(selected().length){printSource='deck';buildPrint();window.print()}};
+window.addEventListener('beforeprint',()=>{if(sheet&&printSource!=='deck'&&!exercise)buildPrint(sheet.items,sheet.title,sheet.items.length);else buildPrint()});
+window.addEventListener('afterprint',()=>{printSource=null});
 const generatedLabels={axis:'たて・よこ',diagonal:'斜めあり',crossing:'交差あり'};
 const xy=(p,k)=>[p%k,Math.floor(p/k)];
 const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -259,22 +270,95 @@ function generateLines(k,level){
  }
  return level==='axis'?[[0,1],[1,k+1]]:[[0,k+1],[k+1,k]];
 }
-let generatedState=null;
-function draftSignature(){return JSON.stringify([n,lines,path,$('name').value])}
+const presets={
+ axis:{title:'① たて・よこ',n:3,paths:[
+ [[0,2]],[[2,8]],[[0,2,8]],[[0,6,8]],[[0,2,8,6,0]],[[0,2],[1,7]],
+ [[0,6],[2,8]],[[0,6],[2,8],[3,5]],[[0,2],[6,8],[1,7]],[[0,1,4,5,8]],[[2,1,4,3,6]],[[0,6,8,2],[3,5]]
+ ]},
+ diagonal:{title:'② ななめ入り',n:4,paths:[
+ [[0,15]],[[3,12]],[[0,6,12]],[[0,9,3]],[[12,15,6,12]],[[4,1,7,10,4]],
+ [[4,1,7,15,12,4]],[[0,3,10,12,0]],[[4,2,7,13,8,4]],[[1,6,9,4,1]],[[0,3,7,10,13,12,0]],[[0,3,6,12,0],[6,15]]
+ ]},
+ crossing:{title:'③ 線が交差',n:5,paths:[
+ [[0,24],[4,20]],[[0,18],[3,15]],[[6,18],[8,16],[2,22]],[[0,24],[4,20],[2,22]],[[0,4,24,20,0],[0,24],[4,20]],[[10,2,14,22,10],[2,22],[10,14]],
+ [[0,24],[4,20],[7,11,17,13,7]],[[1,23],[3,21],[5,9]],[[0,23],[4,21],[5,19]],[[0,14],[4,10],[10,24],[14,20]],[[0,4,22,0],[20,24,2,20]],[[0,24],[4,20],[1,3,23,21,1]]
+ ]},
+ solid:{title:'④ 立体に見える形',n:6,paths:[
+ [[32,20,15,27,32,35,23,20],[27,29,17,15],[35,29],[23,17]],
+ [[31,19,7,31],[34,22,10,34],[31,34],[19,22],[7,10]],
+ [[31,33,21,19,31],[33,35,23,21],[19,15,17,23],[15,21]],
+ [[30,33,21,18,30],[33,35,23,21],[18,14,17,23],[14,21]],
+ [[25,27,15,13,25],[25,31,33,27],[27,29,17,15],[29,35,33],[35,23,17]],
+ [[30,35,20,30],[30,24,14,20],[35,29,14]],
+ [[31,33,21,19,31],[19,7,9,21],[33,35,23,11,9],[21,23]],
+ [[30,34,22,18,30],[18,8,11,22],[34,35,23,11],[22,23]],
+ [[30,33,21,18,30],[33,35,23,21],[18,8,11,23],[8,21]],
+ [[30,34,19,30],[30,24,13,19],[34,28,13],[24,28]],
+ [[25,27,15,13,25],[25,31,33,27],[13,7,9,15],[27,29,17,15],[29,35,33]],
+ [[31,33,26,19,13,9,15,22,33],[31,19],[33,22],[26,15],[13,15]]
+ ]}
+};
+let sheet=null,lastAuto='';
+const sizePage=()=>Number($('density').value);
+function pattern(paths,k,color){
+ const seen=new Set(),out=[];
+ for(const p of paths)for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],key=Math.min(a,b)+':'+Math.max(a,b);if(!seen.has(key)){seen.add(key);out.push([a,b,color])}}
+ return clean(out,k)
+}
+function fallback(k,level){
+ const groups=[];
+ for(let y=0;y<k-1;y++)for(let x=0;x<k-1;x++){
+  const a=y*k+x,b=a+1,c=a+k,d=c+1,axis=[[a,b],[a,c],[b,d],[c,d]],diag=[[a,d],[b,c]];
+  for(let mask=0;mask<16;mask++){
+   const picked=axis.filter((_,i)=>mask&(1<<i));
+   if(level==='axis'){if(picked.length)groups.push(picked)}
+   else if(level==='diagonal'){groups.push([diag[0],...picked],[diag[1],...picked])}
+   else groups.push([...diag,...picked]);
+  }
+ }return groups.sort((a,b)=>b.length-a.length)
+}
+function makeAuto(k,level,color,count){
+ const items=[],seen=new Set();
+ const add=raw=>{
+  const edges=clean(raw.map(([a,b])=>[a,b,color]),k),key=geom(edges,k);
+  if(!key||seen.has(key))return;seen.add(key);items.push({id:uid(),name:String(items.length+1),n:k,lines:edges})
+ };
+ for(let i=0;i<120&&items.length<count;i++)add(generateLines(k,level));
+ for(const p of fallback(k,level)){if(items.length>=count)break;add(p)}
+ return items;
+}
+function showSheet(items,title,kind){
+ sheet={items,title,kind};
+ $('sheet-result').hidden=false;$('sheet-result-title').textContent=title+' ｜ '+items.length+'問';
+ const target=$('sheet-models');target.replaceChildren();
+ for(const c of items){const e=elem('figure','sheet-mini'),num=elem('figcaption','',c.name);e.append(num,board(c.n,c.lines,false));target.append(e)}
+ $('sheet-status').textContent='見本 '+items.length+'問と、同じ点配置の練習欄を印刷します。';
+ $('sheet-result').scrollIntoView?.({block:'nearest'});
+}
 $('generate').onclick=()=>{
  const level=$('level').value;
  if(!Object.hasOwn(generatedLabels,level))return;
- if(dirty()&&generatedState!==draftSignature()&&!window.confirm('今の盤面を、自動で作った見本に入れ替えますか？ 保存済みの見本はそのままです。'))return;
- const last=lineSig(lines);let result=[];
- for(let t=0;t<18;t++){result=generateLines(n,level);if(lineSig(result)!==last)break}
- history.push({n,lines:lines.map(e=>e.slice()),oldName:$('name').value,oldActive:active,oldPath:path.slice()});
- if(history.length>80)history.shift();
- lines=result.map(([a,b])=>[a,b,ink]);active=null;path=[];erasing=false;
- let count=1;while(deck.some(c=>c.name===generatedLabels[level]+' '+count))count++;
- $('name').value=generatedLabels[level]+' '+count;
- generatedState=draftSignature();
- persist();list();draw('自動で作りました。線を直したり、保存したりできます。');
+ let items=makeAuto(n,level,ink,sizePage());
+ const sig=a=>a.map(c=>geom(c.lines,c.n)).sort().join('|');
+ if(sig(items)===lastAuto)items=makeAuto(n,level,ink,sizePage());
+ lastAuto=sig(items);
+ showSheet(items,'自動作成：'+generatedLabels[level]+'（'+n+'×'+n+'）','auto');
 };
+$('preset-load').onclick=()=>{
+ const p=presets[$('preset').value];if(!p)return;
+ const items=p.paths.slice(0,sizePage()).map((a,i)=>({id:uid(),name:String(i+1),n:p.n,lines:pattern(a,p.n,'black')}));
+ showSheet(items,p.title+'（'+p.n+'×'+p.n+'）','preset');
+};
+$('sheet-print').onclick=()=>{if(sheet){printSource='sheet';buildPrint(sheet.items,sheet.title,sheet.items.length);window.print()}};
+$('sheet-save').onclick=()=>{
+ if(!sheet)return;
+ const capacity=300-deck.length;
+ if(capacity<sheet.items.length){$('sheet-status').textContent='保存枠が足りません。不要な見本を削除するか、このまま印刷してください。';return}
+ const seq=sheet.items.map((c,i)=>({...c,name:(sheet.title+' '+(i+1)).slice(0,32)}));
+ const added=merge(seq);$('sheet-status').textContent=added?added+'問を保存一覧に追加しました。':'同じ見本は保存済みです。';
+};
+$('sheet-close').onclick=()=>{sheet=null;$('sheet-result').hidden=true};
+$('density').onchange=()=>{persist();list();if(sheet){$('sheet-status').textContent='枠数を変更しました。新しい枠数で1ページ作るには、自動作成または定番セットをもう一度押します。'}};
 
 
 const oldLocal=getCards(read(v2),true);
