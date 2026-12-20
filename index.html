@@ -1,0 +1,205 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="点をつないで見本を作り、練習プリントにできる無料のツール。"><title>てんつなぎ工房</title>
+<style>
+:root{color-scheme:light;font:16px "BIZ UDPGothic","Yu Gothic",Meiryo,system-ui,sans-serif;color:#19362e;background:#f1f7f3;--green:#17594a;--border:#bfd4c9}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:16px;display:grid;gap:12px}header{display:flex;align-items:center;justify-content:space-between;gap:9px}h1{font-size:27px;margin:0}h2{font-size:16px;margin:0 0 7px}p{margin:0;line-height:1.5}.muted{font-size:13px;color:#445d53}button,select,input{font:inherit;color:inherit}button,select{border:1px solid var(--border);background:#fff;border-radius:9px;min-height:40px;padding:5px 10px}button{font-weight:700;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.46;cursor:default}button[aria-pressed=true],button:hover:enabled{background:#e7f2e9}button.primary{background:var(--green);color:white}button.primary:hover:enabled{background:#124638}input[type=text]{min-width:0;width:100%;min-height:40px;border:1px solid var(--border);padding:5px 9px;border-radius:9px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #bb6b15;outline-offset:2px}.flex{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.studio{display:grid;grid-template-columns:275px minmax(0,1fr);gap:12px}.box{background:white;border:1px solid var(--border);border-radius:13px;padding:11px}.tools{display:grid;align-content:start;gap:10px}.swatch{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;font-size:13px}.swatch i{display:block;width:12px;height:12px;border-radius:50%;background:var(--pigment)}.workbench{display:flex;justify-content:center;align-items:center;gap:8px;min-width:0}.wall{width:min(100%,51vh,500px);aspect-ratio:1;display:grid;place-items:center;padding:0}.workbench.practice .wall{width:min(48%,48vh,475px)}figure{margin:0;text-align:center;min-width:0}figcaption{font-size:13px;color:#445d53;margin-bottom:3px}.workbench.practice figure{flex:0 1 auto;width:min(48%,48vh,475px)}.workbench.practice figure .wall{width:100%}svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none}.dot{cursor:crosshair;outline:none}.dot:focus-visible .pinmark{stroke:#db7920;stroke-width:4}.dot.on .pinmark{fill:#e49138}.line{pointer-events:none}.hitline{stroke:transparent;stroke-width:20;cursor:pointer;pointer-events:stroke}.hitline:hover+.line{opacity:.5}.erase .dot{pointer-events:none}.library{min-width:0}#cards{display:flex;gap:5px;flex-wrap:wrap;max-height:100px;overflow:auto;margin:7px 0}.chip{display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;padding-left:7px;white-space:nowrap;font-size:13px}.chip.active{background:#e7f2e9}.chip button{font-size:13px;min-height:32px;padding:3px 6px;border:0;background:transparent}.printOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.printOpts label{font-size:13px;display:grid;gap:3px}#notice{min-height:3em}.below{display:grid;grid-template-columns:1fr 1fr;gap:12px}[hidden],#papers{display:none!important}
+@media(max-width:730px){main{padding:10px}.studio,.below{grid-template-columns:1fr}.workbench{order:-1}.wall{width:min(100%,55vh)}h1{font-size:22px}}
+@media(max-height:850px) and (min-width:731px){.wall{width:min(100%,44vh,460px)}main{padding:10px;gap:8px}.below{gap:8px}.tools{gap:6px}.box{padding:8px}.wall{padding:0}#cards{max-height:78px}}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}html,body{margin:0;background:white}main{display:none!important}#papers{display:block!important}.paper{break-after:page}.paper:last-child{break-after:auto}.paperhead{height:8mm;display:flex;justify-content:space-between;font-size:10pt;color:#222}.cells{display:grid;gap:2mm}.sheetcard{break-inside:avoid;padding:1.5mm;border:.25mm solid #889993;border-radius:1.7mm;overflow:hidden}.sheetcard h3{height:4.6mm;font-size:9pt;line-height:1;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sheetcard .pair{display:flex;align-items:center;justify-content:center;gap:1mm}.sheetcard.stack .pair{flex-direction:column}.sheetcard figure{width:var(--fig);flex:none}.sheetcard figcaption{font-size:6.5pt;line-height:2.8mm;margin:0}.sheetcard svg{width:var(--fig);height:var(--fig)}}
+</style><style id="pageRule">@page{size:A4 landscape;margin:10mm}</style>
+<main><header><div><h1>てんつなぎ工房</h1><p class="muted">点をつないで、見本と練習プリントを作る</p></div><button id="practice" hidden>つくる画面に戻る</button></header>
+<div class="studio">
+<section class="box tools"><div class="flex"><label for="size">点の数</label><select id="size"><option value="2">2×2</option><option value="3" selected>3×3</option><option value="4">4×4</option><option value="5">5×5</option><option value="6">6×6</option></select></div>
+<div id="palette" class="flex" aria-label="線の色"></div>
+<div class="flex"><button id="done" class="primary">線を決定</button><button id="undo">ひとつ戻す</button><button id="erase" aria-pressed="false">線を消す</button><button id="clear">まっさらに</button></div>
+<p class="muted" id="notice" role="status"></p>
+<div id="savearea"><input type="text" id="name" maxlength="32" aria-label="見本の名前" placeholder="見本の名前（例：あ、さんかく）"><div class="flex" style="margin-top:5px"><button id="save" class="primary">見本を保存</button><button id="new">新しく作る</button></div></div>
+<button id="check" class="primary" hidden>見本とくらべる</button></section>
+<section class="workbench" id="workbench"><figure id="sample" hidden><figcaption>見本</figcaption><div class="box wall" id="reference"></div></figure><div class="box wall" id="board"></div></section>
+</div>
+<div class="below" id="below"><section class="box library"><h2>保存した見本</h2><div class="flex"><button id="all">すべて選ぶ</button><button id="none">選択を外す</button><button id="play">選択から練習</button><button id="remove">開いている見本を削除</button></div><div id="cards"></div><div class="flex"><button id="backup">バックアップ</button><button id="import">読み込む</button><input type="file" id="file" accept=".json,application/json" hidden></div><p class="muted">前の5×5ジオボードで保存したカードも読み込めます。</p></section>
+<section class="box"><h2>練習プリント（A4）</h2><div class="printOpts"><label>用紙<select id="ori"><option value="landscape">横</option><option value="portrait">縦</option></select></label><label>見本と練習欄<select id="layout"><option value="stack">上・下</option><option value="wide">左・右</option></select></label><label>1ページ<select id="density"><option value="6">6枠（大きめ）</option><option value="12">12枠（3×4）</option></select></label></div><div class="flex" style="margin-top:8px"><button id="print" class="primary">選んだ見本を印刷</button></div><p id="count" class="muted" aria-live="polite"></p></section></div>
+</main><div id="papers"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg', paperKey='icoaplus-dots-studio-v3', v2='icoaplus-geo25-cards-v2';
+const inks={black:['#202623','黒'],red:['#bd333f','赤'],blue:['#265caa','青'],green:['#16724e','緑']};
+const mk=(tag,attrs={})=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e};
+const elem=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+const allowed=n=>Number.isInteger(n)&&n>=2&&n<=6;
+const clean=(l,n)=>Array.isArray(l)?l.slice(0,630).filter(e=>Array.isArray(e)&&e.length>=2&&e[0]!==e[1]&&e.slice(0,2).every(i=>Number.isInteger(i)&&i>=0&&i<n*n)).map(e=>[e[0],e[1],Object.hasOwn(inks,e[2])?e[2]:'black']):[];
+const getCards=(arr,old=false)=>Array.isArray(arr)?arr.slice(0,300).flatMap(x=>{
+ if(!x||typeof x.name!=='string'||!x.name.trim()||(!old&&!allowed(x.n)))return [];
+ const n=old?5:x.n,l=clean(x.lines,n);return l.length?[{id:typeof x.id==='string'&&x.id?x.id:uid(),name:x.name.trim().slice(0,32),n,lines:l}]:[];
+}):[];
+const saved=read(paperKey);
+let n=3, ink='black', lines=[], path=[], history=[], erasing=false, active=null, exercise=null, stash=null;
+let deck=getCards(saved?.deck), chosen=new Set(Array.isArray(saved?.chosen)?saved.chosen.filter(id=>deck.some(d=>d.id===id)):deck.map(d=>d.id));
+if(saved?.draft&&allowed(saved.draft.n)){n=saved.draft.n;lines=clean(saved.draft.lines,n);active=deck.some(c=>c.id===saved.draft.active)?saved.draft.active:null;$('name').value=typeof saved.draft.name==='string'?saved.draft.name.slice(0,32):''}
+for(const [id,ok] of [['ori',['landscape','portrait']],['layout',['stack','wide']],['density',['6','12']]])if(ok.includes(saved?.[id]))$(id).value=saved[id];
+function persist(){if(exercise)return true;try{localStorage.setItem(paperKey,JSON.stringify({deck,chosen:[...chosen],draft:{n,lines,active,name:$('name').value},ori:$('ori').value,layout:$('layout').value,density:$('density').value}));return true}catch{return false}}
+const say=s=>$('notice').textContent=s;
+const at=(i,k=n)=>[48+324*(i%k)/(k-1),48+324*Math.floor(i/k)/(k-1)];
+const same=(x,a,b)=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a);
+const snapshot=()=>{history.push({n,lines:lines.map(e=>e.slice())});if(history.length>80)history.shift()};
+function seg(a,b,k,extra){const [x1,y1]=at(a,k),[x2,y2]=at(b,k);return mk('line',{x1,y1,x2,y2,'stroke-linecap':'round',...extra})}
+function board(k,ls,enabled){
+ const svg=mk('svg',{viewBox:'0 0 420 420',role:enabled?'group':'img','aria-label':k+'×'+k+'の点'});
+ const solid=(a,b,c)=>seg(a,b,k,{class:'line',stroke:inks[c][0],'stroke-width':5.5});
+ ls.forEach(([a,b,c],i)=>{
+  if(enabled&&erasing){const hit=seg(a,b,k,{class:'hitline',tabindex:0,role:'button','aria-label':'線'+(i+1)+'を消す'});const del=()=>{snapshot();lines.splice(i,1);if(!lines.length)erasing=false;persist();draw('線を消しました。')};hit.onclick=del;hit.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();del()}};svg.append(hit)}
+  svg.append(solid(a,b,c));
+ });
+ if(enabled)for(let j=1;j<path.length;j++)svg.append(seg(path[j-1],path[j],k,{stroke:inks[ink][0],'stroke-width':4,'stroke-dasharray':'8 6',class:'line'}));
+ for(let i=0;i<k*k;i++){
+  const [cx,cy]=at(i,k),mark=mk('circle',{cx,cy,r:enabled?5.8:6,fill:'#293b34',class:'pinmark'});
+  if(!enabled){svg.append(mark);continue}
+  const g=mk('g',{class:'dot'+(path.at(-1)===i?' on':''),role:'button',tabindex:0,'data-pin':i,'aria-label':(Math.floor(i/k)+1)+'行 '+(i%k+1)+'列'});
+  g.append(mk('circle',{cx,cy,r:Math.min(27,150/(k-1)),fill:'transparent'}),mark);
+  g.onclick=()=>{if(erasing||path.at(-1)===i)return;path.push(i);updateDraft(svg);buttons();say(path.length===1?'次の点を選びます。':'次の点を選ぶか、最後の点をダブルクリックして決定。')};
+  g.ondblclick=e=>{e.preventDefault();if(path.at(-1)===i)finish()};
+  g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Enter'&&path.at(-1)===i)finish();else g.onclick()}};
+  svg.append(g);
+ }
+ return svg;
+}
+function updateDraft(svg){
+ svg.querySelectorAll('.draft-line').forEach(e=>e.remove());
+ const pins=svg.querySelectorAll('.dot');pins.forEach((g,i)=>g.classList.toggle('on',i===path.at(-1)));
+ for(let j=1;j<path.length;j++)svg.insertBefore(seg(path[j-1],path[j],n,{stroke:inks[ink][0],'stroke-width':4,'stroke-dasharray':'8 6',class:'line draft-line'}),pins[0]);
+}
+function buttons(){
+ $('size').value=n;$('size').disabled=!!exercise;
+ $('done').disabled=path.length<2;$('undo').disabled=!path.length&&!history.length;$('erase').disabled=!!path.length||!lines.length;$('clear').disabled=!path.length&&!lines.length;
+ $('erase').setAttribute('aria-pressed',erasing);$('erase').textContent=erasing?'消すのをやめる':'線を消す';
+ $('save').disabled=!$('name').value.trim()||(!lines.length&&path.length<2);
+ for(const b of $('palette').children)b.setAttribute('aria-pressed',b.dataset.ink===ink);
+}
+function draw(message){
+ const svg=board(n,lines,true);if(path.length>1){svg.querySelectorAll('[stroke-dasharray]').forEach(e=>e.classList.add('draft-line'))}
+ $('board').replaceChildren(svg);$('board').classList.toggle('erase',erasing);buttons();if(message)say(message);
+}
+function finish(quiet=false){
+ if(path.length<2)return;
+ const next=lines.map(e=>e.slice());
+ for(let j=1;j<path.length;j++){
+  const a=path[j-1],b=path[j],i=next.findIndex(e=>same(e,a,b));
+  if(i<0)next.push([a,b,ink]);else next[i][2]=ink;
+ }
+ if(JSON.stringify(next)!==JSON.stringify(lines)){snapshot();lines=next;persist()}
+ path=[];draw(quiet?'':'線を決定しました。次は好きな点から。');
+}
+for(const [key,[paint,label]] of Object.entries(inks)){
+ const b=elem('button','swatch');b.dataset.ink=key;const dot=elem('i');dot.style.setProperty('--pigment',paint);b.append(dot,document.createTextNode(label));
+ b.onclick=()=>{if(path.length>=2)finish(true);ink=key;draw('線の色：'+label)};$('palette').append(b);
+}
+$('done').onclick=()=>finish();$('undo').onclick=()=>{erasing=false;if(path.length)path.pop();else if(history.length){const h=history.pop();n=h.n;lines=h.lines;persist()}draw('ひとつ戻しました。')};
+$('erase').onclick=()=>{erasing=!erasing;draw(erasing?'消したい線を選んでください。':'はじめの点を選んでください。')};
+$('clear').onclick=()=>{if(lines.length)snapshot();lines=[];path=[];erasing=false;persist();draw('まっさらにしました。')};
+$('size').onchange=()=>{
+ const target=Number($('size').value);if(!allowed(target)||target===n)return;
+ if((lines.length||path.length)&&!window.confirm('点の数を変えると、盤面の線は消えます。保存済みの見本はそのままです。変更しますか？')){$('size').value=n;return}
+ if(lines.length)snapshot();n=target;lines=[];path=[];erasing=false;active=null;persist();list();draw(n+'×'+n+'の点を表示しました。');
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(path.length||erasing)){path=[];erasing=false;draw('つなぎかけを取り消しました。')}});
+$('name').oninput=()=>{buttons();persist()};$('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled){e.preventDefault();$('save').onclick()}};
+function dirty(){const a=deck.find(d=>d.id===active);return !!path.length||!!(a?a.n!==n||a.name!==$('name').value.trim()||JSON.stringify(a.lines)!==JSON.stringify(lines):lines.length)}
+function leave(){return !dirty()||confirm('盤面に保存していない変更があります。移動しますか？')}
+function list(){
+ $('cards').replaceChildren();
+ if(!deck.length)$('cards').append(elem('span','muted','見本はまだありません。'));
+ deck.forEach(c=>{
+  const label=elem('div','chip'+(c.id===active?' active':'')), cb=elem('input');cb.type='checkbox';cb.checked=chosen.has(c.id);cb.setAttribute('aria-label',c.name+' を選ぶ');
+  cb.onchange=()=>{if(cb.checked)chosen.add(c.id);else chosen.delete(c.id);persist();list()};
+  const b=elem('button','',c.name+' · '+c.n+'×'+c.n);b.onclick=()=>{if(c.id===active||!leave())return;n=c.n;lines=c.lines.map(x=>x.slice());path=[];active=c.id;history=[];erasing=false;$('name').value=c.name;persist();list();draw('「'+c.name+'」を開きました。')};
+  label.append(cb,b);$('cards').append(label);
+ });
+ const count=deck.filter(d=>chosen.has(d.id)).length;
+ $('print').disabled=$('play').disabled=!count;$('all').disabled=$('none').disabled=$('backup').disabled=!deck.length;$('remove').disabled=!active;
+ const per=Number($('density').value);$('count').textContent=count?count+'枚を選択 · A4 '+Math.ceil(count/per)+'ページ':'印刷したい見本にチェックを入れます。';
+}
+$('save').onclick=()=>{
+ const name=$('name').value.trim();if(!name||(!lines.length&&path.length<2))return;if(path.length>=2)finish(true);path=[];
+ const i=deck.findIndex(d=>d.id===active);if(i<0&&deck.length>=300){draw('保存できる見本は300枚までです。');return}
+ const c={id:i<0?uid():active,name,n,lines:lines.map(x=>x.slice())};
+ if(i<0){deck.push(c);chosen.add(c.id)}else deck[i]=c;
+ active=c.id;const ok=persist();list();draw(ok?'「'+name+'」を保存しました。':'ブラウザーに保存できません。「バックアップ」で書き出してください。');
+};
+$('new').onclick=()=>{if(!leave())return;active=null;lines=[];path=[];history=[];erasing=false;$('name').value='';persist();list();draw('新しい見本です。点を選びます。')};
+$('remove').onclick=()=>{const a=deck.find(d=>d.id===active);if(!a||!confirm('「'+a.name+'」を保存した見本から削除しますか？'))return;deck=deck.filter(d=>d!==a);chosen.delete(a.id);active=null;persist();list();draw('保存した見本を削除しました。盤面の線は残っています。')};
+$('all').onclick=()=>{chosen=new Set(deck.map(d=>d.id));persist();list()};$('none').onclick=()=>{chosen.clear();persist();list()};
+const signature=c=>JSON.stringify([c.name,c.n,c.lines]);
+function merge(input){
+ const existing=new Set(deck.map(signature));let added=0;
+ for(const c of input){const sig=signature(c);if(existing.has(sig)||deck.length>=300)continue;existing.add(sig);c.id=uid();deck.push(c);chosen.add(c.id);added++}
+ const ok=persist();list();draw(ok?added+'枚を読み込みました。重複した見本は追加していません。':'ブラウザーに保存できません。「バックアップ」で書き出してください。');return added;
+}
+$('backup').onclick=()=>{
+ const blob=new Blob([JSON.stringify({type:'tentsunagi-v3',cards:deck},null,2)],{type:'application/json'}),a=elem('a'),u=URL.createObjectURL(blob);a.href=u;a.download='てんつなぎ工房_見本.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500);
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value='';if(!file)return;
+ try{if(file.size>8000000)throw Error();const v=JSON.parse(await file.text());if(!['geoboard-cards-v2','tentsunagi-v3'].includes(v.type))throw Error();merge(getCards(v.cards,v.type==='geoboard-cards-v2'))}
+ catch{draw('ジオボードまたは、てんつなぎ工房で書き出したJSONファイルを選んでください。')}
+};
+function selected(){return deck.filter(d=>chosen.has(d.id))}
+function gcd(a,b){while(b){const r=a%b;a=b;b=r}return a}
+function geom(data,k){
+ const out=new Set();
+ for(const [a,b] of data){const [x,y]=[a%k,Math.floor(a/k)],dx=b%k-x,dy=Math.floor(b/k)-y,m=gcd(Math.abs(dx),Math.abs(dy));const step=dx/m+k*dy/m;
+ for(let i=0;i<m;i++){let u=a+step*i,v=u+step;out.add(Math.min(u,v)+':'+Math.max(u,v))}
+ }return [...out].sort().join(',');
+}
+$('play').onclick=()=>{
+ const pool=selected();if(!pool.length)return;
+ stash={n,lines,path,history,erasing,ink};exercise={pool,i:0};openExercise();
+};
+function openExercise(){
+ const c=exercise.pool[exercise.i];n=c.n;lines=[];path=[];history=[];erasing=false;ink='black';
+ $('practice').hidden=$('sample').hidden=$('check').hidden=false;$('below').hidden=$('savearea').hidden=true;
+ $('workbench').classList.add('practice');$('reference').replaceChildren(board(n,c.lines,false));draw('「'+c.name+'」の見本を見て、同じようにつないでね。');
+}
+$('practice').onclick=()=>{
+ ({n,lines,path,history,erasing,ink}=stash);exercise=stash=null;$('practice').hidden=$('sample').hidden=$('check').hidden=true;$('below').hidden=$('savearea').hidden=false;$('workbench').classList.remove('practice');draw('つくる画面に戻りました。');
+};
+$('check').onclick=()=>{
+ if(!exercise)return;if(path.length>=2)finish(true);
+ const c=exercise.pool[exercise.i], match=geom(lines,n)===geom(c.lines,n);
+ if(match)say('できた！ 見本と同じです。'+(exercise.i+1<exercise.pool.length?' 次の見本はボタンで進めます。':''));
+ else say('見本と見比べて、線の始まりと終わりを確かめよう。');
+ $('next').hidden=!match||exercise.i+1>=exercise.pool.length;
+};
+const next=elem('button','','次の見本');next.id='next';next.hidden=true;$('check').after(next);
+next.onclick=()=>{if(exercise.i+1<exercise.pool.length){exercise.i++;next.hidden=true;openExercise()}};
+$('practice').addEventListener('click',()=>next.hidden=true);
+for(const id of ['ori','layout','density'])$(id).onchange=()=>{persist();list()};
+function buildPrint(){
+ const papers=$('papers');papers.replaceChildren();const data=selected();if(!data.length)return;
+ const ori=$('ori').value,layout=$('layout').value,per=Number($('density').value);
+ const w=(ori==='landscape'?297:210)-20,h=(ori==='landscape'?210:297)-20;
+ const cols=per===12?3:ori==='landscape'?3:2,rows=per/cols;
+ const cw=(w-(cols-1)*2)/cols,ch=(h-10-(rows-1)*2)/rows;
+ const fig=Math.floor(Math.min(layout==='stack'?cw-5:(cw-6)/2,layout==='stack'?(ch-15)/2:ch-13));
+ $('pageRule').textContent='@page{size:A4 '+ori+';margin:10mm}';
+ const total=Math.ceil(data.length/per);
+ for(let page=0;page<total;page++){
+  const paper=elem('section','paper'),head=elem('div','paperhead'),cells=elem('div','cells');
+  head.append(elem('span','','てんつなぎ'),elem('span','',(page+1)+' / '+total));paper.append(head,cells);
+  cells.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';cells.style.gridTemplateRows='repeat('+rows+','+ch+'mm)';
+  for(let j=0;j<per;j++){
+   const cell=elem('div','sheetcard '+layout),card=data[page*per+j];cell.style.setProperty('--fig',fig+'mm');
+   if(card){
+    cell.append(elem('h3','',card.name));const pair=elem('div','pair');
+    for(const [label,ls] of [['みほん',card.lines],['やってみよう',[]]]){const f=elem('figure');f.append(elem('figcaption','',label),board(card.n,ls,false));pair.append(f)}
+    cell.append(pair);
+   }cells.append(cell);
+  }papers.append(paper)
+ }
+}
+$('print').onclick=()=>{if(selected().length){buildPrint();window.print()}};
+window.addEventListener('beforeprint',buildPrint);
+const oldLocal=getCards(read(v2),true);
+if(!saved&&oldLocal.length){merge(oldLocal)}
+else{list();draw('点を順につなぎ、最後をダブルクリックするか「線を決定」を押します。')}
+</script></html>
